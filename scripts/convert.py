@@ -211,12 +211,12 @@ def convert(dsn: str, animal_id: str, out_path: str, cfg: Config,
     _write("phase", phase)
     _write("time", time_arr)                         # unix seconds per trial
     _write("day", day.astype(np.int64))              # day index for drift-per-day
-root.attrs["direction"] = direction              # 'down' | 'up' | 'unknown'
-root.attrs["animal"] = str(animal_id)
-print(f"[convert] animal {animal_id} ({direction}-conditioned): "
+    root.attrs["direction"] = direction              # 'down' | 'up' | 'unknown'
+    root.attrs["animal"] = str(animal_id)
+    print(f"[convert] animal {animal_id} ({direction}-conditioned): "
           f"wrote {ecog.shape[0]} trials ({day.max()+1} days) -> {out}")
     # per-phase counts for the human
-for p in sorted(set(phase.tolist())):
+    for p in sorted(set(phase.tolist())):
         print(f"   phase {p} ({PHASE_NAMES.get(p,'?')}): {(phase == p).sum()} trials")
 
 
