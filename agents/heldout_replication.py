@@ -10,7 +10,8 @@ Rules, fixed on 23 Dec 2026 before this test was run on any new rat:
      same clock time 1 to 4 days away in the same window, which breaks only the trial-by-trial
      pairing. Corrected on 24 Dec 2026: the first version scored this null on fewer trials than
      the real data and with repeated partners, which gave false alarms on data with no true
-     effect. Both sides now use the same trials, one partner each, and the same folds.
+     effect. Both sides now use the same trials, one partner each, and the same folds, and
+     scores are averaged over 10 random splits, since one split moves the count by a few windows.
   4. "fast" is exploratory: both sides minus a running mean of +/-50 trials.
   5. Every processed rat is reported, whatever it shows.
 
@@ -57,6 +58,7 @@ SAVED = Path("outputs/embedding_coupling_control/summary.csv")
 CAP = 40000                                  # latent_sweep.py --cap default
 DAY = 86400.0
 MAX_GAP = 300.0                              # s; a same-clock partner must be this close
+REPEATS = 10                                 # random splits averaged in the same-clock test
 FIELDS = ["animal", "group", "features", "trials", "windows", "r2", "shuffled",
           "above_shuffled", "clock_real", "same_clock", "clock_windows", "above_same_clock",
           "fast", "fast_shuffled", "above_fast_shuffled", "stim", "bg", "cortex", "unique"]
@@ -106,14 +108,15 @@ def clock_partners(t, k):
 
 
 def clock_test(Z, y, t, rng):
-    """Real and same-clock R2 on the same trials and folds, averaged over 1 to 4 days."""
+    """Real and same-clock R2 on the same trials and folds, averaged over days and splits."""
     got = []
     for k in range(1, BLOCK_DAYS):
         i, j = clock_partners(t, k)
         if len(i) >= MIN_TRIALS:
-            seed = int(rng.integers(2 ** 32))
-            got.append([ridge_cv_r2(zs(Z[i]), zs(v), rng=np.random.default_rng(seed))
-                        for v in (y[i], y[j])])
+            X, real, other = zs(Z[i]), zs(y[i]), zs(y[j])
+            for seed in rng.integers(2 ** 32, size=REPEATS):
+                got.append([ridge_cv_r2(X, v, rng=np.random.default_rng(seed))
+                            for v in (real, other)])
     return np.mean(got, 0) if got else np.array([np.nan, np.nan])
 
 
