@@ -10,13 +10,20 @@ trials with the same folds, so differences come from the features alone.
 Reference feature set: the six pre-stimulus band powers used earlier (last 512 ms,
 delta to >100 Hz; the >100 Hz band includes the 120 Hz mains line).
 
-Outputs (outputs/embedding_coupling/): summary.txt, summary.csv, comparison.png
+--control-onward restricts the analysis to the control period and the conditioning
+period, as the SfN 2026 abstract describes it. Dr. Carp's definition: the control
+period is the ~10 stable days immediately before conditioning starts, not the whole
+span of recording before it. Without the flag, every recorded day is used.
+
+Outputs (outputs/embedding_coupling/, or .../embedding_coupling_control/ with the
+flag): summary.txt, summary.csv, partition.csv, comparison.png
 
 Usage:
-  python scripts/embedding_coupling.py
+  python scripts/embedding_coupling.py [--control-onward]
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -37,6 +44,13 @@ from scripts.latent_sweep import (ANIMALS, LABEL, OUT as SWEEP, encode_rows,
                                   load_model, load_norm, zpath)
 
 OUT = Path("outputs/embedding_coupling")
+CONTROL_DAYS = 10                           # length of the control period, Dr. Carp's definition
+
+
+def control_onset(day, phase):
+    """First day of the control period: CONTROL_DAYS before conditioning starts."""
+    first = day[phase > 0].min() if (phase > 0).any() else day.max() // 2
+    return int(first) - CONTROL_DAYS
 
 
 def within_block(F, M, pre, H, day, seed=42):
@@ -83,12 +97,13 @@ def partition(F, M, pre, H, day, seed=42):
     return out
 
 
-def main():
+def main(control_onward=False):
     import zarr
     from scipy import stats
     from src.utils.seed import get_device
     dev = get_device()
-    OUT.mkdir(parents=True, exist_ok=True)
+    out = Path(str(OUT) + "_control") if control_onward else OUT
+    out.mkdir(parents=True, exist_ok=True)
     choice = json.loads((SWEEP / "choice.json").read_text())
     sets = [s for s in LABEL if s in choice] + ["bands"]
     models = {s: load_model(s, choice[s], dev) for s in sets if s != "bands"}
@@ -100,7 +115,10 @@ def main():
         emg = np.asarray(r["emg"]); day = np.asarray(r["day"])
         m_sl, h_sl, *_ = find_windows(emg)
         M, H, bg = measures(emg, m_sl, h_sl)
-        idx = np.where((M > 3 * bg) & np.asarray(r["prestim_ok"]))[0]
+        keep = (M > 3 * bg) & np.asarray(r["prestim_ok"])
+        if control_onward:
+            keep &= day >= control_onset(day, np.asarray(r["phase"]))
+        idx = np.where(keep)[0]
         pre = np.asarray(r["prestim_emg"])[idx]
         for s in sets:
             F = (np.asarray(r["prestim_bands"])[idx] if s == "bands"
@@ -113,7 +131,10 @@ def main():
                   flush=True)
 
     name = dict(LABEL, bands="1 s before, 6 band powers")
+    span = (f"control period ({CONTROL_DAYS} d) and conditioning period only"
+            if control_onward else "every recorded day")
     L = ["=== EMBEDDING -> REFLEX: WITHIN-WINDOW PREDICTION, SAME TRIALS AND FOLDS ===",
+         "days used: " + span,
          "sizes chosen by held-out reconstruction: " + json.dumps(choice), "",
          f"{'features':28s}{'dims':>5s}{'mean R2':>9s}{'null':>9s}{'windows':>10s}{'t(4)':>7s}{'p':>8s}"]
     rows = []
@@ -133,7 +154,7 @@ def main():
           "learned = 9, 11, 3 (met the 20% criterion); did not = 10, 4", "",
           f"{'features':28s}{'group':>9s}{'stim':>7s}{'bg':>7s}{'cortex':>8s}{'unique':>8s}"
           f"{'unexpl':>8s}{'coupling':>10s}"]
-    with (OUT / "partition.csv").open("w") as f:
+    with (out / "partition.csv").open("w") as f:
         f.write("features,animal,stim,bg,cortex,stim_bg,all,unique\n")
         for s in sets:
             for a in ANIMALS:
@@ -147,8 +168,8 @@ def main():
                          f"{100*m['cortex']:7.1f}%{100*m['unique']:7.1f}%{100*(1-m['all']):7.1f}%"
                          f"{cp:10.4f}")
             L.append("")
-    txt = "\n".join(L); print("\n" + txt); (OUT / "summary.txt").write_text(txt + "\n")
-    with (OUT / "summary.csv").open("w") as f:
+    txt = "\n".join(L); print("\n" + txt); (out / "summary.txt").write_text(txt + "\n")
+    with (out / "summary.csv").open("w") as f:
         f.write("features,animal,r2,null,windows_above,windows\n")
         for s in sets:
             for a, r2, nl, ab, n in res[s]:
@@ -169,9 +190,12 @@ def main():
             transform=ax.transAxes, ha="right", va="top", fontsize=11, color="#5A6B7B")
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
-    fig.tight_layout(); fig.savefig(OUT / "comparison.png", dpi=150); plt.close(fig)
-    print(f"\nfigures -> {OUT}/")
+    fig.tight_layout(); fig.savefig(out / "comparison.png", dpi=150); plt.close(fig)
+    print(f"\nfigures -> {out}/")
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--control-onward", action="store_true",
+                    help="use only the control period and the conditioning period")
+    main(**vars(ap.parse_args()))
