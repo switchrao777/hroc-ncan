@@ -6,9 +6,11 @@ Rules, fixed on 23 Dec 2026 before this test was run on any new rat:
      brain signal alone, never the reflex.
   2. Test 1 is the poster's test, unchanged: embedding_coupling.py --control-onward, scored
      against the same data with the reflex shuffled inside each 5-day window.
-  3. Test 2 is stricter: each trial is paired with the reflex recorded at the same clock time
-     1 to 4 days away in the same window. This keeps slow drift and the day/night cycle and
-     breaks only the trial-by-trial pairing.
+  3. Test 2 also controls for time of day: each trial is paired with the reflex recorded at the
+     same clock time 1 to 4 days away in the same window, which breaks only the trial-by-trial
+     pairing. Corrected on 24 Dec 2026: the first version scored this null on fewer trials than
+     the real data and with repeated partners, which gave false alarms on data with no true
+     effect. Both sides now use the same trials, one partner each, and the same folds.
   4. "fast" is exploratory: both sides minus a running mean of +/-50 trials.
   5. Every processed rat is reported, whatever it shows.
 
@@ -56,7 +58,7 @@ CAP = 40000                                  # latent_sweep.py --cap default
 DAY = 86400.0
 MAX_GAP = 300.0                              # s; a same-clock partner must be this close
 FIELDS = ["animal", "group", "features", "trials", "windows", "r2", "shuffled",
-          "above_shuffled", "same_clock", "clock_windows", "above_same_clock",
+          "above_shuffled", "clock_real", "same_clock", "clock_windows", "above_same_clock",
           "fast", "fast_shuffled", "above_fast_shuffled", "stim", "bg", "cortex", "unique"]
 
 
@@ -80,16 +82,43 @@ def running_mean(x, half=50):
     return (c[hi] - c[lo]) / (hi - lo)[:, None]
 
 
-def same_clock(y, t, k):
-    """Reflex at the same clock time k days on, wrapping inside the window; NaN if none is near."""
-    want = t[0] + np.mod(t - t[0] + k * DAY, BLOCK_DAYS * DAY)
-    j = np.clip(np.searchsorted(t, want), 1, len(t) - 1)
-    j = np.where(np.abs(t[j - 1] - want) < np.abs(t[j] - want), j - 1, j)
-    return np.where(np.abs(t[j] - want) > MAX_GAP, np.nan, y[j])
+def match(ta, tb, gap=MAX_GAP):
+    """One-to-one partners between two sorted lists of times, at most `gap` seconds apart."""
+    i = j = 0
+    pairs = []
+    while i < len(ta) and j < len(tb):
+        if abs(ta[i] - tb[j]) <= gap:
+            pairs.append((i, j))
+            i, j = i + 1, j + 1
+        elif ta[i] < tb[j]:
+            i += 1
+        else:
+            j += 1
+    return np.array(pairs, int).reshape(-1, 2).T
+
+
+def clock_partners(t, k):
+    """(i, j): trial j is at trial i's clock time, k days on, wrapping inside the window."""
+    w = np.mod(t - t[0] + k * DAY, BLOCK_DAYS * DAY)
+    order = np.argsort(w, kind="stable")
+    i, j = match(w[order], t - t[0])
+    return order[i], j
+
+
+def clock_test(Z, y, t, rng):
+    """Real and same-clock R2 on the same trials and folds, averaged over 1 to 4 days."""
+    got = []
+    for k in range(1, BLOCK_DAYS):
+        i, j = clock_partners(t, k)
+        if len(i) >= MIN_TRIALS:
+            seed = int(rng.integers(2 ** 32))
+            got.append([ridge_cv_r2(zs(Z[i]), zs(v), rng=np.random.default_rng(seed))
+                        for v in (y[i], y[j])])
+    return np.mean(got, 0) if got else np.array([np.nan, np.nan])
 
 
 def stricter(F, M, pre, H, day, t, seed=42):
-    """Per window: real R2, same-clock R2 (mean of 4 day shifts), fast R2 and its shuffle."""
+    """Per window: real and same-clock R2 on the same trials, then fast R2 and its shuffle."""
     rng, rows = np.random.default_rng(seed), []
     block = (day // BLOCK_DAYS).astype(np.int64)
     for b in sorted(set(block.tolist())):
@@ -99,14 +128,8 @@ def stricter(F, M, pre, H, day, t, seed=42):
         sel = sel[np.argsort(t[sel], kind="stable")]
         X = design(M[sel], pre[sel])
         y, Z, tt = zs(residualise(H[sel], X)), zs(residualise(F[sel], X)), t[sel]
-        clock = []
-        for k in range(1, BLOCK_DAYS):
-            other = same_clock(y, tt, k)
-            ok = np.isfinite(other)
-            if ok.sum() >= MIN_TRIALS:
-                clock.append(ridge_cv_r2(Z[ok], zs(other[ok]), rng=rng))
         yf, Zf = zs(y - running_mean(y[:, None])[:, 0]), zs(Z - running_mean(Z))
-        rows.append((ridge_cv_r2(Z, y, rng=rng), np.mean(clock) if clock else np.nan,
+        rows.append((*clock_test(Z, y, tt, rng),
                      ridge_cv_r2(Zf, yf, rng=rng), ridge_cv_r2(Zf, rng.permutation(yf), rng=rng)))
     return np.array(rows)
 
@@ -131,7 +154,7 @@ def one_rat(a, group, sets, models, choice, dev):
         ok = np.isfinite(q[:, 1])
         rows.append(dict(zip(FIELDS, [
             a, group, s, len(idx), len(r2), np.nanmean(r2), np.nanmean(nl), int((r2 > nl).sum()),
-            np.nanmean(q[:, 1]), int(ok.sum()), int((q[ok, 0] > q[ok, 1]).sum()),
+            np.nanmean(q[:, 0]), np.nanmean(q[:, 1]), int(ok.sum()), int((q[ok, 0] > q[ok, 1]).sum()),
             np.nanmean(q[:, 2]), np.nanmean(q[:, 3]), int((q[:, 2] > q[:, 3]).sum()),
             p["stim"], p["bg"], p["cortex"], p["unique"]])))
     return rows
@@ -191,7 +214,7 @@ def main():
     for s in sets if together else []:
         x = [q for q in rows if q["features"] == s]
         for label, d in (("real - shuffled", [q["r2"] - q["shuffled"] for q in x]),
-                         ("real - same clock", [q["r2"] - q["same_clock"] for q in x]),
+                         ("real - same clock", [q["clock_real"] - q["same_clock"] for q in x]),
                          ("fast - shuffled", [q["fast"] - q["fast_shuffled"] for q in x])):
             d = np.array(d)
             t = stats.ttest_1samp(d, 0.0)
