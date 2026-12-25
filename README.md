@@ -74,10 +74,25 @@ big-endian, which decodes to noise. Fragment 1 carries the 150-sample, 5 kHz
 response window used throughout; fragment 0 is one second of pre-stimulus signal
 at 1 kHz.
 
-## Next
+## Since the poster
 
-Rats 7, 8, 13 and 14 are being processed to test whether coupling tracks how
-much each rat learned, followed by a full paper.
+The pipeline now covers 8 rats and 3.45 million trials.
+
+**Two rats the model never saw (December 2026).** The encoders were trained on the five poster rats
+and stay frozen. In each time window, does the cortical spectrum in the second before the stimulus
+predict reflex size better than each control?
+
+| Rat | Better than shuffled reflexes | Better than reflexes from the same time on other days |
+|---|---|---|
+| 13 | 16 of 17 windows | 15 of 17 |
+| 14 | 18 of 22 windows | 16 of 21 |
+
+The effect is very small: the best R² is 0.02 in rat 13 and 0.004 in rat 14. The raw waveform before
+the stimulus does no better than shuffled reflexes. Rules, code and all numbers are in
+[outputs/heldout_replication/rats_13_14](outputs/heldout_replication/rats_13_14/README.md).
+
+Rats 15 and 6 are being scored now and will be added whichever way they come out. Rats 7 and 8 follow
+once their recording channel is confirmed. A full paper is in preparation.
 
 ## Related
 

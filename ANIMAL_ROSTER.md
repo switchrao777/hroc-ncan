@@ -21,7 +21,9 @@ means the reflex is genuinely getting bigger (Carp's 20% success bar).
 | 9 | processed — clear down-conditioning (H −77% M-matched) |
 | 10 | processed — 40-day recording gap complicates it |
 | 11 | processed — effect vanishes after background subtraction |
-| 7, 8, 13, 14, 15 | logs scanned, direction confirmed, data not downloaded |
+| 13, 14 | processed December 2026, scored as rats the encoders never saw |
+| 15 | being scored |
+| 7, 8 | logs scanned, direction confirmed, recording channel still to be confirmed |
 
 ## Other
 - **2** — only 1 type-15 entry; log looks incomplete/unusable.
@@ -31,6 +33,6 @@ means the reflex is genuinely getting bigger (Carp's 20% success bar).
 1. **Animal 4** — strongest up-conditioner. The single highest-value dataset we
    don't have; it's what the up-vs-down contrast needs.
 2. **Animal 3** — second strong up-conditioner. Two up animals >> one.
-3. **Animal 13 or 14** — additional down animals (long logs, 163/129 entries).
+3. **Animals 13 and 14** — done, December 2026 (additional down animals).
 
 Do NOT prioritise animals 1, 6 (failed up-conditioning) or 2 (bad log).
