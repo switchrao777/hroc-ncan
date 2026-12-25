@@ -79,6 +79,13 @@ at 1 kHz.
 Rats 7, 8, 13 and 14 are being processed to test whether coupling tracks how
 much each rat learned, followed by a full paper.
 
+## Related
+
+[Test the Test](https://github.com/switchrao777/test-the-test) is a separate project by SR that
+grew out of this work. It measures how slow drift fools the usual statistical test, and gives a
+check that is not fooled. You can [try it live](https://test-the-test-933706116864.us-east1.run.app).
+It uses only public and made-up data.
+
 ## Citation
 
 If you use this pipeline, please cite:
