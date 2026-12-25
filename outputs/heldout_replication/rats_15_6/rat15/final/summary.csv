@@ -1,0 +1,2 @@
+animal,direction,m_peak_ms,h_peak_ms,valid_pct,H_change_pct,conditioned,drift,sham_null,rand_null,passes
+15,down,3.20,7.80,14.9,-44.0,True,39.50,39.41,0.52,False
