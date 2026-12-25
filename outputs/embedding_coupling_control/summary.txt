@@ -1,0 +1,38 @@
+=== EMBEDDING -> REFLEX: WITHIN-WINDOW PREDICTION, SAME TRIALS AND FOLDS ===
+days used: control period (10 d) and conditioning period only
+sizes chosen by held-out reconstruction: {"post": 48, "pre": 64, "pre_spec": 64}
+
+features                     dims  mean R2     null   windows   t(4)       p
+30 ms after stimulus           48   0.0411  -0.0103   79/80     4.72   0.009
+1 s before, waveform           64  -0.0170  -0.0189   34/80     0.64   0.559
+1 s before, spectrum           64  -0.0034  -0.0157   72/80     5.33   0.006
+1 s before, 6 band powers       6   0.0073  -0.0019   74/80     5.30   0.006
+
+per animal (R2):  A9  A10  A11  A3  A4
+  30 ms after stimulus      0.0108  0.0455  0.0330  0.0422  0.0739
+  1 s before, waveform      -0.0045  -0.0355  -0.0287  -0.0076  -0.0085
+  1 s before, spectrum      0.0168  -0.0178  -0.0245  0.0034  0.0051
+  1 s before, 6 band powers 0.0157  0.0037  0.0046  0.0060  0.0067
+
+t(4): one-sample t on each animal's (real - shuffled), i.e. the animal is the unit.
+
+=== VARIANCE SPLIT (method of the talk's slide) AND COUPLING, BY GROUP ===
+learned = 9, 11, 3 (met the 20% criterion); did not = 10, 4
+
+features                        group   stim     bg  cortex  unique  unexpl  coupling
+30 ms after stimulus            all 5  51.1%   1.5%   24.4%    2.1%   46.4%    0.0411
+30 ms after stimulus          learned  52.6%   1.1%   22.2%    1.2%   46.1%    0.0287
+30 ms after stimulus          did not  48.9%   2.0%   27.8%    3.4%   46.9%    0.0597
+
+1 s before, waveform            all 5  51.1%   1.5%   -1.7%   -0.6%   49.1%   -0.0170
+1 s before, waveform          learned  52.6%   1.1%   -1.4%   -0.3%   47.6%   -0.0136
+1 s before, waveform          did not  48.9%   2.0%   -2.1%   -1.0%   51.4%   -0.0220
+
+1 s before, spectrum            all 5  51.1%   1.5%    0.3%    0.3%   48.2%   -0.0034
+1 s before, spectrum          learned  52.6%   1.1%    0.4%    0.5%   46.7%   -0.0014
+1 s before, spectrum          did not  48.9%   2.0%    0.1%   -0.1%   50.5%   -0.0064
+
+1 s before, 6 band powers       all 5  51.1%   1.5%    1.2%    0.5%   48.0%    0.0073
+1 s before, 6 band powers     learned  52.6%   1.1%    1.2%    0.7%   46.6%    0.0088
+1 s before, 6 band powers     did not  48.9%   2.0%    1.2%    0.4%   50.0%    0.0052
+

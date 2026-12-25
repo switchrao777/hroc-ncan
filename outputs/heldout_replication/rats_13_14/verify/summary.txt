@@ -1,0 +1,20 @@
+=== VERIFICATION (Carp, 2026-08-12) ===
+
+1. TIGHTENED COUPLING — M and background removed WITHIN each block
+animal  dir     global (old)  within-block     null
+A13     down          0.2466        0.1988  -0.0171
+A14     down          0.3799        0.0512  -0.0158
+MEAN                  0.3133        0.1250
+  -> the conservative estimate is 0.125; the earlier global-residual figure was 0.313.
+
+2. CROSSTALK — correlation between cortical and muscle band power across trials
+animal      delta    theta    alpha     beta    gamma     high
+A13        -0.093   -0.126   -0.124   -0.054    0.096    0.122
+A14        -0.023   -0.054   -0.095   -0.098   -0.127    0.043
+MEAN       -0.058   -0.090   -0.109   -0.076   -0.015    0.082
+
+  high-band (>100 Hz) cortex-muscle correlation = +0.082
+  Interpretation: muscle artefact lives at high frequency. A correlation near
+  zero there means the ECoG is not simply reproducing the EMG. A large positive
+  value would indicate contamination.
+  lead-lag asymmetry (positive = cortex leads muscle): +0.0014

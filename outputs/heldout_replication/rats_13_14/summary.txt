@@ -1,0 +1,27 @@
+Poster rats 9, 10, 11, 3, 4 re-scored: largest R2 difference 0.0000, window counts identical
+
+features                     rat       R2  shuffled   above        p  same clock   above        p     fast  shuffled
+30 ms after stimulus         A13   0.2133   -0.0198  17/17    0.0000     -0.0342  17/17    0.0000   0.1569   -0.0168
+30 ms after stimulus         A14   0.0515   -0.0165  19/22    0.0004     -0.0330  17/21    0.0036   0.0510   -0.0171
+1 s before, waveform         A13  -0.0300   -0.0279   9/17    0.5000     -0.0764   6/17    0.9283  -0.0271   -0.0318
+1 s before, waveform         A14  -0.0218   -0.0236   9/22    0.8569     -0.0763  10/21    0.6682  -0.0223   -0.0231
+1 s before, spectrum         A13   0.0085   -0.0258  16/17    0.0001     -0.0617  15/17    0.0012  -0.0071   -0.0262
+1 s before, spectrum         A14  -0.0106   -0.0233  18/22    0.0022     -0.0577  16/21    0.0133  -0.0162   -0.0274
+1 s before, 6 band powers    A13   0.0215   -0.0025  17/17    0.0000     -0.0031  15/17    0.0012   0.0099   -0.0028
+1 s before, 6 band powers    A14   0.0042   -0.0026  19/22    0.0004     -0.0051  16/21    0.0133   0.0016   -0.0024
+
+p: one-sided sign test over that rat's windows.
+
+All rats together, rat = unit (the poster rats trained the encoders, so this is not an independent test):
+  30 ms after stimulus       real - shuffled    mean +0.0797  t(6)= 2.98  p=0.025  positive in 7/7
+  30 ms after stimulus       real - same clock  mean +0.0622  t(6)= 2.58  p=0.042  positive in 7/7
+  30 ms after stimulus       fast - shuffled    mean +0.0536  t(6)= 2.52  p=0.045  positive in 7/7
+  1 s before, waveform       real - shuffled    mean +0.0014  t(6)= 0.62  p=0.561  positive in 2/7
+  1 s before, waveform       real - same clock  mean +0.0013  t(6)= 1.46  p=0.194  positive in 5/7
+  1 s before, waveform       fast - shuffled    mean +0.0019  t(6)= 1.11  p=0.309  positive in 3/7
+  1 s before, spectrum       real - shuffled    mean +0.0155  t(6)= 4.42  p=0.004  positive in 7/7
+  1 s before, spectrum       real - same clock  mean +0.0094  t(6)= 4.26  p=0.005  positive in 7/7
+  1 s before, spectrum       fast - shuffled    mean +0.0065  t(6)= 2.42  p=0.052  positive in 6/7
+  1 s before, 6 band powers  real - shuffled    mean +0.0110  t(6)= 4.39  p=0.005  positive in 7/7
+  1 s before, 6 band powers  real - same clock  mean +0.0055  t(6)= 3.47  p=0.013  positive in 6/7
+  1 s before, 6 band powers  fast - shuffled    mean +0.0041  t(6)= 2.62  p=0.039  positive in 7/7
