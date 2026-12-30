@@ -32,6 +32,11 @@ Added on 30 December 2026 at 16:12, after rats 7 and 8 were loaded and their cha
                version, because it compares the baseline with the last days of the recording.
   Channel      Rat 8: 8c7 leads 8c4 by 1%, and both other windows pick 8c4. By rule 5 the main channel stays 8c7, and 8c4 is reported.
 
+Changed on 30 December 2026 in the evening, after the meeting with Dr. Carp, before any result of rat 7 or 8 had been seen here
+  Days         Days after conditioning had stopped do not count. The result of rats 7 and 8 is now the "s" version (7c6s, 8c7s), and the
+               version with all days is reported next to it. The same holds for rat 9: agents/conditioning_days.py. The rules for the
+               channels do not change.
+
 How it works: the big table stays as it is. Small databases with views show the existing scripts a normal rat with two channels:
 "1" for rat 1, and "7c2" to "7c7", "8c2" to "8c7" for the six EEG channels. No existing script is changed, and no setting differs
 from the other rats.
@@ -209,7 +214,7 @@ def run(animal, only_main):
             if subprocess.run([sys.executable, *cmd]).returncode:
                 sys.exit(f"STOP: {cmd[0]} failed for {name}")
         print(f"[run] {name} finished in {time.time() - t:.0f} s", flush=True)
-    print(f"Main channel: {choice['main']}. Next: python agents/heldout_replication.py --check 9 --new {choice['main']}" + (f", then the same with {main[1]}" if len(main) > 1 else ""))
+    print(f"Main channel: {choice['main']}. Next: python agents/heldout_replication.py --check 9 --new {main[-1]}" + (f" (the result of the rat), then the same with {main[0]} (all days)" if len(main) > 1 else ""))
 
 
 if __name__ == "__main__":
