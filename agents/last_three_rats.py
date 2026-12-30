@@ -22,13 +22,23 @@ Rules, fixed on 27 December 2026 from the lab's log files alone, before any of t
   5. If the first channel leads the second by less than 10%, or if another window (3 to 30 ms, 11 to 18 ms) picks a different
      channel, the output says so. The choice stays the same.
 
+Added on 30 December 2026 at 16:12, after rats 7 and 8 were loaded and their channels picked, but before any test was run on either
+  Trials       A trial without its second before the stimulus, or without its response, is left out. Rat 8 has one (trial 201838).
+               With more than 0.1% of such trials the script stops.
+  Days         In rats 7 and 8 the log says that conditioning was completed after 50 days (day 82.0 and day 69.1), but the recording went
+               on in control mode. The main test keeps the rule above and uses these days too, as for rats 9 and 10, whose logs also have
+               a "stopped conditioning" entry. The main channel is also run with the days until that entry only, under the name of
+               the channel with an "s" (7c6s, 8c7s). Both are reported. The change of the reflex with conditioning is taken from the "s"
+               version, because it compares the baseline with the last days of the recording.
+  Channel      Rat 8: 8c7 leads 8c4 by 1%, and both other windows pick 8c4. By rule 5 the main channel stays 8c7, and 8c4 is reported.
+
 How it works: the big table stays as it is. Small databases with views show the existing scripts a normal rat with two channels:
 "1" for rat 1, and "7c2" to "7c7", "8c2" to "8c7" for the six EEG channels. No existing script is changed, and no setting differs
 from the other rats.
 
     python agents/last_three_rats.py load --animal 8 --dir FOLDER     moves the files into the database, no second copy
     python agents/last_three_rats.py pick --animal 8                  checks the layout and applies the channel rule
-    python agents/last_three_rats.py run  --animal 8 --only-main      the usual steps for the main channel
+    python agents/last_three_rats.py run  --animal 8 --only-main      the usual steps for the main channel, all days and until conditioning stopped
     python agents/last_three_rats.py run  --animal 8                  the same for the other channels, finished ones are skipped
 
 Prints and saves numbers only, never signals.
@@ -56,8 +66,8 @@ UV, DAYS = 2.441406, 10
 WINDOWS = {"7 to 18 ms": (7, 18), "3 to 30 ms": (3, 30), "11 to 18 ms": (11, 18)}     # the first one is the rule
 RATS = {                                                                               # size: bytes of the data file on Google Drive
     "1": dict(size=4951868292, channels=2, first="increased amplification on EEG channel"),
-    "7": dict(size=23389460104, channels=7, last="broken in the neck"),
-    "8": dict(size=15719798084, channels=7),
+    "7": dict(size=23389460104, channels=7, last="broken in the neck", stop="completed 50 days"),
+    "8": dict(size=15719798084, channels=7, stop="completed 50 days"),
 }
 
 
@@ -101,22 +111,32 @@ def views(animal):
     n = int(sql("SELECT nChannels FROM channel_data LIMIT 1", raw) or 0)
     if n != rat["channels"]:
         sys.exit(f"STOP: expected {rat['channels']} channels, the table says {n}")
-    days = ["1"]
-    for key, sign in (("first", ">="), ("last", "<")):
+    when = {}
+    for key in ("first", "last", "stop"):
         if key in rat:
             t = sql(f"SELECT time FROM log_data WHERE type = 15 AND text LIKE '%{rat[key]}%' ORDER BY time LIMIT 1", raw)
             if not t.isdigit():
                 sys.exit(f"STOP: the log entry '{rat[key]}' was not found")
-            days.append(f"time {sign} {t}")
-    for c, name in names(animal).items():
-        db = f"emg_eeg_{name}"
-        sql(f"CREATE DATABASE IF NOT EXISTS {db}")
-        sql(f"CREATE OR REPLACE VIEW {db}.log_data AS SELECT * FROM {raw}.log_data")
-        data = "data" if n == 2 else f"CONCAT(SUBSTR(data, 1, 2 * nSamples), SUBSTR(data, 1 + {c - 1} * 2 * nSamples, 2 * nSamples))"
-        sql(f"CREATE OR REPLACE VIEW {db}.channel_data AS SELECT seq, trial, fragment, time, timeFrac, trialType, 2 AS nChannels, nSamples, freq, "
-            f"{data} AS data, extData FROM {raw}.channel_data WHERE {' AND '.join(days)}")
-    kept, total = (int(sql(f"SELECT COUNT(*) FROM channel_data WHERE fragment = 1 AND {w}", raw) or 0) for w in (" AND ".join(days), "1"))
-    print(f"[load] rat {animal}: {kept:,} of {total:,} trials are used, {n} channels, databases for {', '.join(names(animal).values())}")
+            when[key] = f"time {'>=' if key == 'first' else '<'} {t}"
+    total = int(sql("SELECT COUNT(*) FROM channel_data WHERE fragment = 1", raw) or 0)
+    broken = [tuple(map(int, x.split("\t"))) for x in sql("SELECT seq, trial FROM channel_data WHERE fragment IN (0, 1) GROUP BY seq, trial HAVING COUNT(*) <> 2", raw).splitlines()]
+    if len(broken) > total / 1000:
+        sys.exit(f"STOP: {len(broken):,} of {total:,} trials lack the time before the stimulus or the response")
+    if broken:
+        print(f"[load] left out, because a part of the recording is missing: {len(broken)} trial(s), {', '.join(str(t) for _, t in broken[:20])}")
+    rule = " AND ".join(["1", *(when[k] for k in ("first", "last") if k in when), *(f"NOT (seq = {q} AND trial = {t})" for q, t in broken)])
+    for c, channel in names(animal).items():
+        for name, where in ((channel, rule), *([(channel + "s", f"{rule} AND {when['stop']}")] if "stop" in when else [])):
+            db = f"emg_eeg_{name}"
+            sql(f"CREATE DATABASE IF NOT EXISTS {db}")
+            sql(f"CREATE OR REPLACE VIEW {db}.log_data AS SELECT * FROM {raw}.log_data")
+            data = "data" if n == 2 else f"CONCAT(SUBSTR(data, 1, 2 * nSamples), SUBSTR(data, 1 + {c - 1} * 2 * nSamples, 2 * nSamples))"
+            sql(f"CREATE OR REPLACE VIEW {db}.channel_data AS SELECT seq, trial, fragment, time, timeFrac, trialType, 2 AS nChannels, nSamples, freq, "
+                f"{data} AS data, extData FROM {raw}.channel_data WHERE {where}")
+    count = lambda w: int(sql(f"SELECT COUNT(*) FROM channel_data WHERE fragment = 1 AND {w}", raw) or 0)
+    print(f"[load] rat {animal}: {count(rule):,} of {total:,} trials are used, {n} channels, databases for {', '.join(names(animal).values())}")
+    if "stop" in when:
+        print(f"[load] until conditioning stopped: {count(rule + ' AND ' + when['stop']):,} trials, databases with an 's' at the end")
 
 
 def pick(animal):
@@ -178,7 +198,8 @@ def run(animal, only_main):
     if not (OUT / f"rat{animal}.json").exists():
         sys.exit("STOP: run 'pick' first")
     choice = json.loads((OUT / f"rat{animal}.json").read_text())
-    for name in [choice["main"]] + ([] if only_main else choice["others"]):
+    main = [choice["main"]] + ([choice["main"] + "s"] if "stop" in RATS[animal] else [])
+    for name in main + ([] if only_main else choice["others"]):
         if finished(name):
             print(f"[run] {name} is already finished")
             continue
@@ -188,7 +209,7 @@ def run(animal, only_main):
             if subprocess.run([sys.executable, *cmd]).returncode:
                 sys.exit(f"STOP: {cmd[0]} failed for {name}")
         print(f"[run] {name} finished in {time.time() - t:.0f} s", flush=True)
-    print(f"Main channel: {choice['main']}. Next: python agents/heldout_replication.py --check 9 --new {choice['main']}")
+    print(f"Main channel: {choice['main']}. Next: python agents/heldout_replication.py --check 9 --new {choice['main']}" + (f", then the same with {main[1]}" if len(main) > 1 else ""))
 
 
 if __name__ == "__main__":
