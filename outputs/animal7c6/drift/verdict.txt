@@ -1,0 +1,14 @@
+=== DRIFT OVER TIME — Animal 7c6 (down-conditioned) ===
+782392 trials, 130 days, conditioning onset day 31
+[fig] daily_waveform_qc.png
+[fig] drift_over_time.png
+  mean M-removed drift during conditioning = 14.05
+[fig] null_control.png
+  NULL sham max drift = 7.43   vs real conditioning 14.05  (ratio 1.9x)
+[fig] shuffle_test.png
+  shuffle test: real=14.05  null=0.49±0.03  p=0.0020  z=425.8
+
+=== VERDICT ===
+  drift above chance (shuffle)   : YES (p=0.0020)
+  null control stays ~flat       : NO — metric suspect (sham 7.43 vs real 14.05)
+  survives M-wave removal        : YES
