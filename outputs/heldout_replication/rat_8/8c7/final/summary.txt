@@ -1,0 +1,10 @@
+=== FINAL ANALYSIS — stimulus + pre-stimulus background controlled ===
+baseline = last 10 days before onset;  success = 20% change
+
+animal dir     Mpk  Hpk valid%   H chg  cond?   drift    sham    rand  PASS
+A8c7   down    3.6  8.4   26.5   +8.8%     no    19.1     5.5     0.7   YES
+
+H chg  = corrected H at end of conditioning, % from baseline (>=20% = conditioned)
+drift  = mean cortical drift during conditioning, covariates removed
+sham   = baseline-only split (should be ~0);  rand = randomised trial order (should be ~0)
+PASS   = drift exceeds BOTH nulls (>2x sham and >3 SD above randomised)

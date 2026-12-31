@@ -1,0 +1,25 @@
+=== CONFOUND CONTROL — Animal 8c7s (down-conditioned) ===
+trials: 210452
+  Baseline           n= 65510  M= 138.5  H= 137.9  H/M=1.458
+  Cond (early)       n= 75606  M= 193.6  H= 164.3  H/M=1.524
+  Cond (late)        n= 69336  M= 192.4  H= 167.4  H/M=1.565
+
+[fig] learning_curve.png  (H/M 0.97 -> 1.17; M 72 -> 102)
+[fig] hm_vs_rawH_by_phase.png
+
+BEHAVIOR: H/M baseline=1.458 -> late-cond=1.565  => down-conditioning did NOT show
+
+=== does the CORTICAL effect survive removing the M-wave? ===
+  R2  stimulus (M -> H)            : 0.155
+  R2  cortex raw (Z -> H)          : 0.001
+  R2  cortex | M removed (partial) : 0.001   <-- the honest number
+  centroid drift from Baseline:
+    Baseline           raw=   0.00   M-removed=   0.00
+    Cond (early)       raw=   4.97   M-removed=   4.96
+    Cond (late)        raw=   2.79   M-removed=   2.78
+[fig] drift_confound_control.png
+
+=== VERDICT ===
+  behavioral down-conditioning real : NO
+  cortex->reflex beyond stimulus    : NO / collapses (partial R2=0.001 vs raw 0.001)
+  cortical drift beyond stimulus    : SURVIVES

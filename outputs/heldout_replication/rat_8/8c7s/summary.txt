@@ -1,0 +1,9 @@
+Poster rats 9 re-scored: largest R2 difference 0.0000, window counts identical
+
+features                     rat       R2  shuffled   above        p  same clock   above        p     fast  shuffled
+30 ms after stimulus       A8c7s  -0.0133   -0.0175  10/13    0.0461     -0.0510   7/13    0.5000  -0.0135   -0.0177
+1 s before, waveform       A8c7s  -0.0207   -0.0240  11/13    0.0112     -0.0796  10/13    0.0461  -0.0220   -0.0230
+1 s before, spectrum       A8c7s  -0.0171   -0.0240   9/13    0.1334     -0.0716  10/13    0.0461  -0.0196   -0.0230
+1 s before, 6 band powers  A8c7s   0.0019   -0.0029  13/13    0.0001     -0.0067  11/13    0.0112  -0.0003   -0.0026
+
+p: one-sided sign test over that rat's windows.
